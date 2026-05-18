@@ -1,0 +1,1300 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BAKA Soil Intelligence Platform</title>
+<link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:#F7F9F4;--surface:#fff;--surface2:#EFF3E8;--border:#D4DEC6;
+  --text:#1C2B0E;--text2:#5A6E42;--text3:#8FA077;
+  --green:#3A7D1E;--green-light:#6BAE45;--green-pale:#E8F2DC;
+  --N:#2563EB;--P:#D97706;--K:#7C3AED;--pH:#0891B2;--EC:#BE185D;
+  --red:#DC2626;--orange:#EA580C;--yellow:#CA8A04;
+  --shallow:#6BAE45;--deep:#1C4532;
+  --shadow:0 2px 12px rgba(28,43,14,0.08);--shadow-lg:0 8px 32px rgba(28,43,14,0.13);
+  --radius:14px;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'Kanit',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;}
+
+/* SETUP */
+.setup-overlay{position:fixed;inset:0;background:var(--bg);z-index:999;display:flex;align-items:center;justify-content:center;}
+.setup-overlay.hidden{display:none;}
+.setup-card{background:white;border-radius:20px;padding:36px;width:520px;box-shadow:var(--shadow-lg);border:1px solid var(--border);animation:fadeUp 0.4s ease;max-height:90vh;overflow-y:auto;}
+.setup-icon{font-size:44px;margin-bottom:12px;}
+.setup-title{font-size:21px;font-weight:700;margin-bottom:6px;}
+.setup-desc{font-size:13px;color:var(--text3);margin-bottom:20px;line-height:1.7;}
+.setup-step{background:var(--surface2);border-radius:10px;padding:12px 14px;margin-bottom:10px;font-size:12px;line-height:1.8;}
+.setup-step b{color:var(--green);}
+.form-label-s{font-size:11px;font-weight:600;color:var(--text2);letter-spacing:0.5px;display:block;margin:12px 0 5px;}
+.fi-s{width:100%;padding:10px 13px;border:1.5px solid var(--border);border-radius:9px;font-family:'IBM Plex Mono',monospace;font-size:12px;color:var(--text);background:var(--bg);outline:none;transition:border-color 0.2s;}
+.fi-s:focus{border-color:var(--green);}
+.fi-kanit{font-family:'Kanit',sans-serif;font-size:13px;}
+.tab-row{display:flex;gap:4px;margin-bottom:16px;border-bottom:2px solid var(--border);padding-bottom:0;}
+.setup-tab{padding:8px 16px;border:none;background:none;font-family:'Kanit',sans-serif;font-size:13px;font-weight:500;color:var(--text3);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-2px;transition:all 0.2s;}
+.setup-tab.active{color:var(--green);border-bottom-color:var(--green);font-weight:700;}
+
+/* BUTTONS */
+.btn-primary{background:var(--green);color:white;border:none;padding:10px 24px;border-radius:10px;font-family:'Kanit',sans-serif;font-size:14px;font-weight:600;cursor:pointer;transition:background 0.2s,transform 0.1s;}
+.btn-primary:hover{background:#2d6218;}
+.btn-primary:active{transform:scale(0.98);}
+.btn-primary:disabled{background:var(--border);color:var(--text3);cursor:not-allowed;}
+.btn-sec{background:var(--surface2);color:var(--text2);border:1.5px solid var(--border);padding:9px 18px;border-radius:10px;font-family:'Kanit',sans-serif;font-size:13px;font-weight:500;cursor:pointer;transition:background 0.2s;}
+.btn-sec:hover{background:var(--border);}
+.btn-sm{padding:6px 14px;font-size:12px;border-radius:8px;}
+
+/* SYNC BAR */
+.sync-bar{background:var(--surface2);border-bottom:1px solid var(--border);padding:5px 24px;display:flex;align-items:center;justify-content:space-between;font-size:12px;color:var(--text3);}
+.sync-dot{width:7px;height:7px;border-radius:50%;display:inline-block;margin-right:5px;}
+.sync-dot.ok{background:var(--green-light);}
+.sync-dot.syncing{background:var(--P);animation:pulse 1s infinite;}
+.sync-dot.err{background:var(--red);}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:0.35}}
+.sync-btn{background:none;border:1px solid var(--border);color:var(--text3);padding:3px 10px;border-radius:6px;font-family:'Kanit',sans-serif;font-size:11px;cursor:pointer;transition:all 0.2s;}
+.sync-btn:hover{border-color:var(--green);color:var(--green);}
+
+/* HEADER */
+header{background:var(--green);color:white;padding:0 24px;height:54px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100;box-shadow:0 3px 18px rgba(28,75,18,0.22);}
+.hlogo{display:flex;align-items:center;gap:10px;}
+.hlogo-icon{width:32px;height:32px;background:rgba(255,255,255,0.18);border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:16px;}
+.hlogo-text{font-size:15px;font-weight:700;letter-spacing:0.5px;}
+.hlogo-sub{font-size:10px;opacity:0.6;font-weight:300;}
+.hnav{display:flex;gap:3px;flex-wrap:wrap;}
+.nav-btn{background:rgba(255,255,255,0.12);border:1px solid rgba(255,255,255,0.2);color:white;padding:5px 12px;border-radius:8px;font-family:'Kanit',sans-serif;font-size:12px;font-weight:500;cursor:pointer;transition:background 0.2s;}
+.nav-btn:hover,.nav-btn.active{background:rgba(255,255,255,0.25);}
+
+/* LAYOUT */
+.app{display:flex;height:calc(100vh - 80px);}
+.sidebar{width:240px;min-width:190px;background:var(--surface);border-right:1px solid var(--border);overflow-y:auto;flex-shrink:0;padding:12px 8px;}
+.main{flex:1;overflow-y:auto;padding:20px 24px;}
+
+/* SIDEBAR */
+.sidebar-title{font-size:10px;font-weight:600;color:var(--text3);letter-spacing:1.2px;text-transform:uppercase;padding:0 8px;margin-bottom:8px;}
+.search-box{width:100%;padding:7px 11px;border:1.5px solid var(--border);border-radius:8px;font-family:'Kanit',sans-serif;font-size:12px;background:var(--bg);color:var(--text);outline:none;margin-bottom:8px;transition:border-color 0.2s;}
+.search-box:focus{border-color:var(--green);}
+.plot-item{padding:7px 9px;border-radius:8px;cursor:pointer;transition:background 0.15s;display:flex;align-items:center;justify-content:space-between;margin-bottom:2px;font-size:12px;font-weight:500;}
+.plot-item:hover{background:var(--green-pale);}
+.plot-item.active{background:var(--green);color:white;}
+.plot-count{font-size:9px;font-family:'IBM Plex Mono',monospace;background:var(--surface2);color:var(--text3);padding:1px 6px;border-radius:20px;font-weight:600;}
+.plot-item.active .plot-count{background:rgba(255,255,255,0.25);color:white;}
+.plot-actions{display:flex;align-items:center;gap:2px;}
+.plot-action-btn{background:none;border:none;cursor:pointer;font-size:12px;padding:2px 3px;border-radius:4px;transition:background 0.15s;}
+.plot-action-btn:hover{background:rgba(0,0,0,0.1);}
+.plot-item.active .plot-action-btn:hover{background:rgba(255,255,255,0.2);}
+.add-plot-btn{width:100%;margin-top:8px;padding:8px;border:2px dashed var(--border);border-radius:8px;background:none;color:var(--text3);font-family:'Kanit',sans-serif;font-size:12px;cursor:pointer;transition:all 0.2s;}
+.add-plot-btn:hover{border-color:var(--green);color:var(--green);background:var(--green-pale);}
+
+/* PAGE */
+.page{display:none;}
+.page.active{display:block;}
+.page-title{font-size:20px;font-weight:700;margin-bottom:3px;}
+.page-sub{font-size:12px;color:var(--text3);margin-bottom:18px;}
+
+/* FORM CARD */
+.form-card{background:var(--surface);border-radius:var(--radius);padding:20px;box-shadow:var(--shadow);margin-bottom:16px;border:1px solid var(--border);}
+.form-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;}
+.form-title{font-size:14px;font-weight:700;}
+.depth-tabs{display:flex;gap:5px;}
+.depth-tab{padding:5px 12px;border-radius:7px;border:1.5px solid var(--border);background:var(--bg);font-family:'Kanit',sans-serif;font-size:12px;font-weight:500;cursor:pointer;transition:all 0.2s;}
+.depth-tab.active-20{background:var(--shallow);color:white;border-color:var(--shallow);}
+.depth-tab.active-50{background:var(--deep);color:white;border-color:var(--deep);}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+.form-grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;}
+.form-group{display:flex;flex-direction:column;gap:5px;}
+.form-group.full{grid-column:1/-1;}
+.flbl{font-size:11px;font-weight:600;color:var(--text2);letter-spacing:0.4px;}
+.fi{padding:9px 13px;border:1.5px solid var(--border);border-radius:8px;font-family:'Kanit',sans-serif;font-size:13px;color:var(--text);background:var(--bg);outline:none;transition:border-color 0.2s;width:100%;}
+.fi:focus{border-color:var(--green);box-shadow:0 0 0 3px rgba(58,125,30,0.08);}
+.npk-field{position:relative;}
+.npk-field .fi{padding-right:46px;}
+.npk-unit{position:absolute;right:10px;top:50%;transform:translateY(-50%);font-size:10px;color:var(--text3);font-family:'IBM Plex Mono',monospace;pointer-events:none;}
+.section-label{font-size:12px;font-weight:700;margin:14px 0 8px;display:flex;align-items:center;gap:6px;}
+.depth-badge{display:inline-flex;align-items:center;gap:4px;padding:2px 9px;border-radius:20px;font-size:11px;font-weight:600;}
+.depth-badge.d20{background:#DCFCE7;color:var(--shallow);}
+.depth-badge.d50{background:#D1FAE5;color:var(--deep);}
+.form-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:16px;}
+
+/* TABLE */
+.history-wrap{background:var(--surface);border-radius:var(--radius);box-shadow:var(--shadow);border:1px solid var(--border);overflow:hidden;}
+.history-header{padding:12px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;}
+table{width:100%;border-collapse:collapse;}
+thead th{background:var(--surface2);color:var(--text2);padding:8px 12px;font-size:10px;font-weight:600;text-align:left;letter-spacing:0.5px;text-transform:uppercase;}
+tbody tr{border-bottom:1px solid var(--border);transition:background 0.13s;}
+tbody tr:last-child{border-bottom:none;}
+tbody tr:hover{background:var(--green-pale);}
+tbody td{padding:8px 12px;font-size:12px;}
+.badge-20{background:#DCFCE7;color:#15803d;padding:1px 8px;border-radius:20px;font-size:10px;font-weight:700;}
+.badge-50{background:#D1FAE5;color:var(--deep);padding:1px 8px;border-radius:20px;font-size:10px;font-weight:700;}
+.npk-v{font-family:'IBM Plex Mono',monospace;font-size:12px;font-weight:600;}
+.vN{color:var(--N);}.vP{color:var(--P);}.vK{color:var(--K);}.vpH{color:var(--pH);}.vEC{color:var(--EC);}
+.btn-del{background:none;border:none;color:var(--red);cursor:pointer;font-size:13px;opacity:0.5;transition:opacity 0.2s;padding:3px 5px;border-radius:5px;}
+.btn-del:hover{opacity:1;background:#fee2e2;}
+.empty-state{padding:40px;text-align:center;color:var(--text3);}
+.empty-icon{font-size:32px;margin-bottom:8px;opacity:0.35;}
+
+/* CHART */
+.chart-controls{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px;align-items:center;}
+.ctrl-select{padding:7px 12px;border:1.5px solid var(--border);border-radius:8px;font-family:'Kanit',sans-serif;font-size:12px;background:var(--surface);color:var(--text);outline:none;cursor:pointer;}
+.ctrl-select:focus{border-color:var(--green);}
+.chart-card{background:var(--surface);border-radius:var(--radius);padding:18px 20px;box-shadow:var(--shadow);border:1px solid var(--border);margin-bottom:16px;}
+.chart-card-title{font-size:13px;font-weight:700;margin-bottom:12px;}
+.chart-wrap{position:relative;overflow-x:auto;}
+.svg-chart{width:100%;min-width:360px;}
+.summary-strip{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:16px;}
+.sum-card{background:var(--surface);border-radius:11px;padding:12px 14px;box-shadow:var(--shadow);border:1px solid var(--border);text-align:center;}
+.sum-label{font-size:10px;font-weight:600;color:var(--text3);letter-spacing:0.6px;text-transform:uppercase;margin-bottom:4px;}
+.sum-val{font-size:18px;font-weight:700;font-family:'IBM Plex Mono',monospace;}
+.sum-sub{font-size:10px;color:var(--text3);margin-top:2px;}
+.sum-card.n .sum-val{color:var(--N);}.sum-card.p .sum-val{color:var(--P);}.sum-card.k .sum-val{color:var(--K);}
+.sum-card.ph .sum-val{color:var(--pH);}.sum-card.ec .sum-val{color:var(--EC);}
+
+/* COMPARE */
+.compare-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;}
+.compare-card{background:var(--surface);border-radius:var(--radius);padding:16px;box-shadow:var(--shadow);border:1px solid var(--border);animation:fadeUp 0.4s ease both;}
+.npk-bars{display:flex;flex-direction:column;gap:5px;}
+.npk-bar-row{display:flex;align-items:center;gap:6px;}
+.npk-bar-label{font-size:10px;font-weight:700;width:22px;}
+.npk-bar-track{flex:1;height:7px;background:var(--surface2);border-radius:4px;overflow:hidden;}
+.npk-bar-fill{height:100%;border-radius:4px;transition:width 0.6s cubic-bezier(.4,0,.2,1);}
+.npk-bar-val{font-size:10px;font-family:'IBM Plex Mono',monospace;font-weight:600;width:38px;text-align:right;}
+
+/* MAP */
+#mapContainer{width:100%;height:480px;border-radius:var(--radius);overflow:hidden;border:1px solid var(--border);}
+.map-legend{display:flex;gap:16px;flex-wrap:wrap;margin-bottom:12px;font-size:12px;align-items:center;}
+.leg-item{display:flex;align-items:center;gap:5px;}
+.leg-dot{width:12px;height:12px;border-radius:50%;border:2px solid white;box-shadow:0 1px 4px rgba(0,0,0,0.2);}
+
+/* RECOMMENDATION */
+.rec-card{background:var(--surface);border-radius:var(--radius);padding:20px;box-shadow:var(--shadow);border:1px solid var(--border);margin-bottom:14px;}
+.rec-plot-title{font-size:16px;font-weight:700;margin-bottom:14px;display:flex;align-items:center;gap:8px;}
+.rec-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;margin-bottom:14px;}
+.rec-item{border-radius:10px;padding:14px;border:1.5px solid var(--border);}
+.rec-item.good{background:#F0FDF4;border-color:#86EFAC;}
+.rec-item.low{background:#FEF9C3;border-color:#FDE047;}
+.rec-item.vlow{background:#FEF2F2;border-color:#FECACA;}
+.rec-item.high{background:#EFF6FF;border-color:#BFDBFE;}
+.rec-elem{font-size:11px;font-weight:700;letter-spacing:0.5px;margin-bottom:4px;}
+.rec-val{font-size:20px;font-weight:700;font-family:'IBM Plex Mono',monospace;margin-bottom:2px;}
+.rec-status{font-size:11px;font-weight:600;margin-bottom:6px;}
+.rec-status.good{color:#16A34A;}.rec-status.low{color:#CA8A04;}.rec-status.vlow{color:#DC2626;}.rec-status.high{color:#2563EB;}
+.rec-advice{font-size:11px;color:var(--text2);line-height:1.5;border-top:1px solid var(--border);padding-top:6px;margin-top:6px;}
+.rec-fert{background:var(--surface2);border-radius:10px;padding:12px 16px;font-size:12px;line-height:1.8;}
+.rec-fert-title{font-size:13px;font-weight:700;margin-bottom:8px;}
+.fert-row{display:flex;justify-content:space-between;align-items:center;padding:4px 0;border-bottom:1px solid var(--border);}
+.fert-row:last-child{border-bottom:none;}
+.fert-name{font-weight:600;}
+.fert-amt{font-family:'IBM Plex Mono',monospace;font-weight:700;color:var(--green);}
+
+/* MODAL */
+.modal-overlay{position:fixed;inset:0;background:rgba(28,43,14,0.4);z-index:300;display:none;align-items:center;justify-content:center;backdrop-filter:blur(3px);}
+.modal-overlay.open{display:flex;}
+.modal{background:white;border-radius:18px;padding:24px;width:340px;box-shadow:var(--shadow-lg);animation:fadeUp 0.25s ease;}
+.modal-title{font-size:15px;font-weight:700;margin-bottom:12px;}
+.modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:16px;}
+
+/* GS SETUP */
+.gs-step{background:var(--surface2);border-radius:9px;padding:10px 13px;margin-bottom:8px;font-size:12px;line-height:1.7;counter-increment:step;}
+.gs-step b{color:var(--green);}
+.gs-code{background:#1e293b;color:#e2e8f0;border-radius:8px;padding:10px 14px;font-family:'IBM Plex Mono',monospace;font-size:11px;margin:6px 0;overflow-x:auto;white-space:pre;line-height:1.6;}
+
+/* TOAST */
+.toast{position:fixed;bottom:20px;right:20px;z-index:999;background:var(--green);color:white;padding:10px 18px;border-radius:11px;font-size:13px;font-weight:600;box-shadow:0 6px 24px rgba(58,125,30,0.35);transform:translateY(80px);opacity:0;transition:all 0.3s cubic-bezier(.4,0,.2,1);pointer-events:none;}
+.toast.show{transform:translateY(0);opacity:1;}
+.toast.err{background:var(--red);}
+.toast.warn{background:var(--orange);}
+
+@keyframes fadeUp{from{opacity:0;transform:translateY(14px);}to{opacity:1;transform:translateY(0);}}
+::-webkit-scrollbar{width:5px;}::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px;}
+
+@media(max-width:720px){
+  .sidebar{display:none;}.main{padding:14px;}
+  .form-grid,.form-grid-3{grid-template-columns:1fr;}
+  .summary-strip{grid-template-columns:repeat(2,1fr);}
+  .hnav .nav-btn{padding:4px 8px;font-size:11px;}
+}
+</style>
+</head>
+<body>
+
+<!-- SETUP SCREEN -->
+<div class="setup-overlay" id="setupScreen">
+  <div class="setup-card">
+    <div class="setup-icon">🌱</div>
+    <div class="setup-title">BAKA Soil Intelligence Platform</div>
+    <div class="setup-desc">ระบบวิเคราะห์ดินอัจฉริยะ รองรับ N P K pH EC พร้อม Map View และคำแนะนำปุ๋ยอัตโนมัติ</div>
+    <div class="tab-row">
+      <button class="setup-tab active" onclick="switchSetupTab('local')">💾 ใช้งานทันที</button>
+      <button class="setup-tab" onclick="switchSetupTab('gs')">📊 เชื่อม Google Sheets</button>
+    </div>
+
+    <!-- LOCAL TAB -->
+    <div id="tab-local">
+      <div class="gs-step"><b>ตั้งชื่อโปรเจกต์</b> — ใช้แยกข้อมูลแต่ละชุดงาน<br>Export/Import JSON เพื่อแชร์กับทีมได้</div>
+      <label class="form-label-s">📁 ชื่อโปรเจกต์</label>
+      <input class="fi-s fi-kanit" id="projectInput" placeholder="เช่น baka-soil-2569" value="baka-soil-2569">
+      <div class="modal-actions" style="margin-top:16px;">
+        <button class="btn-primary" onclick="doSetup('local')">เริ่มใช้งาน →</button>
+      </div>
+    </div>
+
+    <!-- GOOGLE SHEETS TAB -->
+    <div id="tab-gs" style="display:none;">
+      <div class="gs-step"><b>ขั้นตอนที่ 1:</b> เปิด Google Sheets → Extensions → Apps Script<br>วางโค้ดด้านล่าง → Deploy → New deployment → Web app<br>ตั้ง "Who has access" = <b>Anyone</b> → คัดลอก URL</div>
+      <div class="gs-code">// วางโค้ดนี้ใน Apps Script แล้ว Deploy
+function doGet(e){return handle(e);}
+function doPost(e){return handle(e);}
+function handle(e){
+  const ss=SpreadsheetApp.getActiveSpreadsheet();
+  const b=e.postData?JSON.parse(e.postData.contents):{};
+  const a=e.parameter.action||b.action;
+  try{
+    if(a==='getAll'){
+      const p=ss.getSheetByName('Plots').getDataRange().getValues();
+      const r=ss.getSheetByName('Records').getDataRange().getValues();
+      return out({plots:toObj(p),records:toObj(r)});
+    }
+    if(a==='savePlot'){
+      upsert(ss,'Plots',['id','name'],[b.id,b.name]);
+      return out({ok:true});
+    }
+    if(a==='saveRecord'){
+      upsert(ss,'Records',
+        ['id','plotId','plotName','date','depth','N','P','K','pH','EC','collector','note','ts'],
+        [b.id,b.plotId,b.plotName,b.date,b.depth,b.N,b.P,b.K,b.pH||'',b.EC||'',b.collector||'',b.note||'',b.ts]);
+      return out({ok:true});
+    }
+    if(a==='deletePlot'){
+      delRow(ss,'Plots',b.id);
+      delWhere(ss,'Records','plotId',b.id);
+      return out({ok:true});
+    }
+    if(a==='deleteRecord'){delRow(ss,'Records',b.id);return out({ok:true});}
+    if(a==='renamePlot'){
+      const sh=ss.getSheetByName('Plots');
+      const rows=sh.getDataRange().getValues();
+      for(let i=1;i<rows.length;i++){if(rows[i][0]===b.id){sh.getRange(i+1,2).setValue(b.name);break;}}
+      return out({ok:true});
+    }
+  }catch(err){return out({error:err.message});}
+}
+function toObj(rows){if(rows.length<2)return[];const h=rows[0];return rows.slice(1).map(r=>{const o={};h.forEach((k,i)=>o[k]=r[i]);return o;});}
+function upsert(ss,name,headers,vals){
+  const sh=ss.getSheetByName(name)||ss.insertSheet(name);
+  if(sh.getLastRow()===0)sh.appendRow(headers);
+  const data=sh.getDataRange().getValues();
+  const idx=data.findIndex((r,i)=>i>0&&r[0]===vals[0]);
+  if(idx>0)sh.getRange(idx+1,1,1,vals.length).setValues([vals]);
+  else sh.appendRow(vals);
+}
+function delRow(ss,name,id){
+  const sh=ss.getSheetByName(name);if(!sh)return;
+  const d=sh.getDataRange().getValues();
+  for(let i=d.length-1;i>0;i--){if(d[i][0]===id){sh.deleteRow(i+1);break;}}
+}
+function delWhere(ss,name,col,val){
+  const sh=ss.getSheetByName(name);if(!sh)return;
+  const d=sh.getDataRange().getValues();
+  const ci=d[0].indexOf(col);
+  for(let i=d.length-1;i>0;i--){if(d[i][ci]===val)sh.deleteRow(i+1);}
+}
+function out(data){return ContentService.createTextOutput(JSON.stringify(data)).setMimeType(ContentService.MimeType.JSON);}</div>
+      <label class="form-label-s">🔗 Google Apps Script Web App URL</label>
+      <input class="fi-s" id="gsUrlInput" placeholder="https://script.google.com/macros/s/.../exec">
+      <label class="form-label-s">📁 ชื่อโปรเจกต์</label>
+      <input class="fi-s fi-kanit" id="gsProjectInput" placeholder="baka-soil-2569" value="baka-soil-2569">
+      <div class="modal-actions" style="margin-top:16px;">
+        <button class="btn-primary" id="gsSetupBtn" onclick="doSetup('gs')">เชื่อมต่อ Google Sheets →</button>
+      </div>
+    </div>
+    <div style="font-size:11px;color:var(--text3);margin-top:12px;line-height:1.6;">
+      💾 ข้อมูลเก็บใน localStorage + Google Sheets (ถ้าตั้งค่า) | ใช้ปุ่ม 📤 Export แชร์ข้ามเครื่องได้
+    </div>
+  </div>
+</div>
+
+<!-- HEADER -->
+<header>
+  <div class="hlogo">
+    <div class="hlogo-icon">🌱</div>
+    <div>
+      <div class="hlogo-text">BAKA Soil Intelligence</div>
+      <div class="hlogo-sub" id="projectLabel">–</div>
+    </div>
+  </div>
+  <div class="hnav">
+    <button class="nav-btn active" onclick="showPage('entry')">📋 บันทึก</button>
+    <button class="nav-btn" onclick="showPage('history')">🕐 ประวัติ</button>
+    <button class="nav-btn" onclick="showPage('chart')">📊 กราฟ</button>
+    <button class="nav-btn" onclick="showPage('compare')">⚖️ เปรียบเทียบ</button>
+    <button class="nav-btn" onclick="showPage('map')">🗺️ แผนที่</button>
+    <button class="nav-btn" onclick="showPage('rec')">💊 แนะนำปุ๋ย</button>
+    <button class="nav-btn" onclick="openSettings()">⚙️</button>
+  </div>
+</header>
+
+<!-- SYNC BAR -->
+<div class="sync-bar">
+  <div style="display:flex;align-items:center;">
+    <span class="sync-dot ok" id="syncDot"></span>
+    <span id="syncStatus">พร้อมใช้งาน</span>
+  </div>
+  <div style="display:flex;align-items:center;gap:6px;">
+    <span id="syncTime" style="font-family:'IBM Plex Mono',monospace;font-size:10px;"></span>
+    <button class="sync-btn" onclick="importJSON()">📥 Import</button>
+    <button class="sync-btn" onclick="exportJSON()">📤 Export</button>
+    <button class="sync-btn" onclick="syncNow()">🔄 Sync</button>
+  </div>
+</div>
+
+<div class="app">
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="sidebar-title">แปลงทดลอง</div>
+    <input class="search-box" id="plotSearch" placeholder="🔍 ค้นหา..." oninput="renderSidebar()">
+    <div id="plotList"></div>
+    <button class="add-plot-btn" onclick="openModal('addPlotModal')">+ เพิ่มแปลงใหม่</button>
+  </aside>
+
+  <main class="main">
+
+    <!-- ENTRY PAGE -->
+    <div class="page active" id="page-entry">
+      <div class="page-title">บันทึกข้อมูลดิน</div>
+      <div class="page-sub" id="entry-sub">เลือกแปลงจากด้านซ้าย</div>
+      <div class="form-card">
+        <div class="form-header">
+          <div class="form-title" id="form-plot-label">กรุณาเลือกแปลง</div>
+          <div class="depth-tabs">
+            <button class="depth-tab active-20" onclick="selectDepth(20)">🌿 20 cm</button>
+            <button class="depth-tab" onclick="selectDepth(50)">🌳 50 cm</button>
+          </div>
+        </div>
+
+        <!-- ข้อมูลทั่วไป -->
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="flbl">📅 วันที่เก็บตัวอย่าง</label>
+            <input type="date" class="fi" id="f-date">
+          </div>
+          <div class="form-group">
+            <label class="flbl">👤 ผู้เก็บตัวอย่าง</label>
+            <input type="text" class="fi" id="f-collector" placeholder="ชื่อผู้เก็บ">
+          </div>
+          <div class="form-group">
+            <label class="flbl">📍 Latitude (ละติจูด)</label>
+            <input type="number" step="0.000001" class="fi" id="f-lat" placeholder="เช่น 15.123456">
+          </div>
+          <div class="form-group">
+            <label class="flbl">📍 Longitude (ลองจิจูด)</label>
+            <input type="number" step="0.000001" class="fi" id="f-lng" placeholder="เช่น 101.123456">
+          </div>
+          <div class="form-group full" style="flex-direction:row;align-items:flex-end;gap:8px;">
+            <button class="btn-sec btn-sm" onclick="getGPS()" style="white-space:nowrap;">📡 GPS อัตโนมัติ</button>
+            <div class="form-group" style="flex:1;">
+              <label class="flbl">📝 หมายเหตุ</label>
+              <input type="text" class="fi" id="f-note" placeholder="บันทึกเพิ่มเติม">
+            </div>
+          </div>
+        </div>
+
+        <!-- NPK + pH + EC -->
+        <div id="npk-section-20">
+          <div class="section-label"><span class="depth-badge d20">🌿 ความลึก 20 cm</span></div>
+          <div class="form-grid-3">
+            <div class="form-group"><label class="flbl" style="color:var(--N)">N – ไนโตรเจน</label><div class="npk-field"><input type="number" step="0.01" class="fi" id="f-N20" placeholder="0.00"><span class="npk-unit">mg/kg</span></div></div>
+            <div class="form-group"><label class="flbl" style="color:var(--P)">P – ฟอสฟอรัส</label><div class="npk-field"><input type="number" step="0.01" class="fi" id="f-P20" placeholder="0.00"><span class="npk-unit">mg/kg</span></div></div>
+            <div class="form-group"><label class="flbl" style="color:var(--K)">K – โพแทสเซียม</label><div class="npk-field"><input type="number" step="0.01" class="fi" id="f-K20" placeholder="0.00"><span class="npk-unit">mg/kg</span></div></div>
+            <div class="form-group"><label class="flbl" style="color:var(--pH)">pH ความเป็นกรด-ด่าง</label><div class="npk-field"><input type="number" step="0.1" min="0" max="14" class="fi" id="f-pH20" placeholder="6.5"><span class="npk-unit">pH</span></div></div>
+            <div class="form-group"><label class="flbl" style="color:var(--EC)">EC การนำไฟฟ้า</label><div class="npk-field"><input type="number" step="0.01" class="fi" id="f-EC20" placeholder="0.00"><span class="npk-unit">dS/m</span></div></div>
+          </div>
+        </div>
+        <div id="npk-section-50" style="display:none;">
+          <div class="section-label"><span class="depth-badge d50">🌳 ความลึก 50 cm</span></div>
+          <div class="form-grid-3">
+            <div class="form-group"><label class="flbl" style="color:var(--N)">N – ไนโตรเจน</label><div class="npk-field"><input type="number" step="0.01" class="fi" id="f-N50" placeholder="0.00"><span class="npk-unit">mg/kg</span></div></div>
+            <div class="form-group"><label class="flbl" style="color:var(--P)">P – ฟอสฟอรัส</label><div class="npk-field"><input type="number" step="0.01" class="fi" id="f-P50" placeholder="0.00"><span class="npk-unit">mg/kg</span></div></div>
+            <div class="form-group"><label class="flbl" style="color:var(--K)">K – โพแทสเซียม</label><div class="npk-field"><input type="number" step="0.01" class="fi" id="f-K50" placeholder="0.00"><span class="npk-unit">mg/kg</span></div></div>
+            <div class="form-group"><label class="flbl" style="color:var(--pH)">pH ความเป็นกรด-ด่าง</label><div class="npk-field"><input type="number" step="0.1" min="0" max="14" class="fi" id="f-pH50" placeholder="6.5"><span class="npk-unit">pH</span></div></div>
+            <div class="form-group"><label class="flbl" style="color:var(--EC)">EC การนำไฟฟ้า</label><div class="npk-field"><input type="number" step="0.01" class="fi" id="f-EC50" placeholder="0.00"><span class="npk-unit">dS/m</span></div></div>
+          </div>
+        </div>
+        <div class="form-actions">
+          <button class="btn-sec" onclick="clearForm()">ล้างข้อมูล</button>
+          <button class="btn-primary" onclick="saveRecord()">💾 บันทึกข้อมูล</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- HISTORY PAGE -->
+    <div class="page" id="page-history">
+      <div class="page-title">ประวัติการตรวจดิน</div>
+      <div class="page-sub">ข้อมูลทั้งหมด เรียงตามชื่อแปลง</div>
+      <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;">
+        <select class="ctrl-select" id="hist-plot" onchange="renderHistory()"><option value="all">ทุกแปลง</option></select>
+        <select class="ctrl-select" id="hist-depth" onchange="renderHistory()">
+          <option value="all">ทุกความลึก</option><option value="20">20 cm</option><option value="50">50 cm</option>
+        </select>
+        <button class="btn-primary btn-sm" onclick="exportCSV()">⬇ Export CSV</button>
+      </div>
+      <div class="history-wrap" id="historyWrap"></div>
+    </div>
+
+    <!-- CHART PAGE -->
+    <div class="page" id="page-chart">
+      <div class="page-title">กราฟแสดงผล</div>
+      <div class="page-sub">แนวโน้ม N P K pH EC ตามเวลา</div>
+      <div class="chart-controls">
+        <select class="ctrl-select" id="chart-plot" onchange="renderCharts()"><option value="">เลือกแปลง</option></select>
+        <select class="ctrl-select" id="chart-depth" onchange="renderCharts()"><option value="20">20 cm</option><option value="50">50 cm</option></select>
+      </div>
+      <div class="summary-strip" id="chartSummary"></div>
+      <div class="chart-card"><div class="chart-card-title">📈 N P K ตามเวลา</div><div class="chart-wrap" id="lineChartWrap"></div></div>
+      <div class="chart-card"><div class="chart-card-title">📈 pH & EC ตามเวลา</div><div class="chart-wrap" id="phEcChartWrap"></div></div>
+    </div>
+
+    <!-- COMPARE PAGE -->
+    <div class="page" id="page-compare">
+      <div class="page-title">เปรียบเทียบระหว่างแปลง</div>
+      <div class="page-sub">ค่าล่าสุดของทุกแปลง</div>
+      <div class="chart-controls">
+        <select class="ctrl-select" id="cmp-depth" onchange="renderCompare()"><option value="20">20 cm</option><option value="50">50 cm</option></select>
+        <select class="ctrl-select" id="cmp-elem" onchange="renderCompare()">
+          <option value="N">N</option><option value="P">P</option><option value="K">K</option>
+          <option value="pH">pH</option><option value="EC">EC</option>
+        </select>
+      </div>
+      <div class="chart-card"><div class="chart-card-title" id="cmpBarTitle">📊 เปรียบเทียบ N (20 cm)</div><div class="chart-wrap" id="cmpBarChartWrap"></div></div>
+      <div class="compare-grid" id="compareGrid"></div>
+    </div>
+
+    <!-- MAP PAGE -->
+    <div class="page" id="page-map">
+      <div class="page-title">🗺️ แผนที่แปลงทดลอง</div>
+      <div class="page-sub">แสดงตำแหน่งแปลงและระดับธาตุอาหาร</div>
+      <div class="chart-controls">
+        <select class="ctrl-select" id="map-elem" onchange="renderMap()">
+          <option value="N">N – ไนโตรเจน</option><option value="P">P – ฟอสฟอรัส</option>
+          <option value="K">K – โพแทสเซียม</option><option value="pH">pH</option><option value="EC">EC</option>
+        </select>
+        <select class="ctrl-select" id="map-depth" onchange="renderMap()"><option value="20">20 cm</option><option value="50">50 cm</option></select>
+      </div>
+      <div class="map-legend">
+        <span style="font-weight:600;font-size:12px;">ระดับ:</span>
+        <div class="leg-item"><div class="leg-dot" style="background:#DC2626;"></div><span>ต่ำมาก</span></div>
+        <div class="leg-item"><div class="leg-dot" style="background:#EA580C;"></div><span>ต่ำ</span></div>
+        <div class="leg-item"><div class="leg-dot" style="background:#CA8A04;"></div><span>ปานกลาง</span></div>
+        <div class="leg-item"><div class="leg-dot" style="background:#16A34A;"></div><span>ดี</span></div>
+        <div class="leg-item"><div class="leg-dot" style="background:#2563EB;"></div><span>สูง</span></div>
+      </div>
+      <div id="mapContainer"></div>
+    </div>
+
+    <!-- RECOMMENDATION PAGE -->
+    <div class="page" id="page-rec">
+      <div class="page-title">💊 คำแนะนำการใส่ปุ๋ย</div>
+      <div class="page-sub">วิเคราะห์ค่าดินและแนะนำปุ๋ยอัตโนมัติ</div>
+      <div class="chart-controls">
+        <select class="ctrl-select" id="rec-plot" onchange="renderRecommendation()"><option value="">เลือกแปลง</option></select>
+        <select class="ctrl-select" id="rec-depth" onchange="renderRecommendation()"><option value="20">20 cm</option><option value="50">50 cm</option></select>
+        <select class="ctrl-select" id="rec-crop" onchange="renderRecommendation()">
+          <option value="sugarcane">อ้อย</option>
+          <option value="rice">ข้าว</option>
+          <option value="corn">ข้าวโพด</option>
+        </select>
+      </div>
+      <div id="recContent"></div>
+    </div>
+
+  </main>
+</div>
+
+<!-- MODALS -->
+<div class="modal-overlay" id="addPlotModal">
+  <div class="modal">
+    <div class="modal-title">➕ เพิ่มแปลงใหม่</div>
+    <label class="flbl" style="display:block;margin-bottom:5px;">ชื่อแปลงทดลอง</label>
+    <input class="fi" id="newPlotName" placeholder="เช่น แปลง A1" onkeydown="if(event.key==='Enter')confirmAddPlot()">
+    <div class="modal-actions">
+      <button class="btn-sec" onclick="closeModal('addPlotModal')">ยกเลิก</button>
+      <button class="btn-primary" onclick="confirmAddPlot()">เพิ่มแปลง</button>
+    </div>
+  </div>
+</div>
+<div class="modal-overlay" id="renamePlotModal">
+  <div class="modal">
+    <div class="modal-title">✏️ เปลี่ยนชื่อแปลง</div>
+    <div style="font-size:11px;color:var(--text3);margin-bottom:10px;" id="renameOldLabel"></div>
+    <input class="fi" id="renamePlotName" onkeydown="if(event.key==='Enter')confirmRename()">
+    <div class="modal-actions">
+      <button class="btn-sec" onclick="closeModal('renamePlotModal')">ยกเลิก</button>
+      <button class="btn-primary" onclick="confirmRename()">บันทึก</button>
+    </div>
+  </div>
+</div>
+<div class="modal-overlay" id="settingsModal">
+  <div class="modal" style="width:400px;">
+    <div class="modal-title">⚙️ ตั้งค่า</div>
+    <label class="flbl" style="display:block;margin-bottom:5px;">ชื่อโปรเจกต์</label>
+    <input class="fi fi-kanit" id="settingsProject">
+    <label class="flbl" style="display:block;margin:10px 0 5px;">Google Sheets URL (ถ้ามี)</label>
+    <input class="fi" id="settingsGsUrl" placeholder="https://script.google.com/...">
+    <div class="modal-actions">
+      <button class="btn-sec" onclick="closeModal('settingsModal')">ยกเลิก</button>
+      <button class="btn-primary" onclick="saveSettings()">บันทึก</button>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+// ══════════════════════════════════════════════════════════
+// STATE & CONFIG
+// ══════════════════════════════════════════════════════════
+let CFG = { project:'baka-soil-2569', gsUrl:'' };
+let state = { plots:[], records:[] };
+let activePlot = null;
+let currentDepth = 20;
+let _renameId = null;
+let _lastSync = null;
+let _map = null;
+let _markers = [];
+
+// ══════════════════════════════════════════════════════════
+// PERSIST
+// ══════════════════════════════════════════════════════════
+const LS_KEY = () => `baka_soil_${CFG.project}`;
+const LS_CFG = 'baka_soil_cfg';
+
+function saveCfg(){ localStorage.setItem(LS_CFG, JSON.stringify(CFG)); }
+function loadCfg(){ try{ const c=JSON.parse(localStorage.getItem(LS_CFG)||'null'); if(c) CFG=c; }catch(e){} }
+
+function saveState(){
+  try{
+    localStorage.setItem(LS_KEY(), JSON.stringify({plots:state.plots,records:state.records}));
+    _lastSync=new Date(); setSyncStatus('ok','บันทึกแล้ว');
+  }catch(e){ setSyncStatus('err','บันทึกล้มเหลว'); }
+}
+function loadState(){
+  try{
+    const raw=localStorage.getItem(LS_KEY());
+    if(!raw) return false;
+    const d=JSON.parse(raw);
+    if(d.plots&&d.records){ state=d; return true; }
+  }catch(e){}
+  return false;
+}
+
+// ══════════════════════════════════════════════════════════
+// GOOGLE SHEETS SYNC
+// ══════════════════════════════════════════════════════════
+async function gsCall(body){
+  if(!CFG.gsUrl) return null;
+  try{
+    const r=await fetch(CFG.gsUrl,{method:'POST',body:JSON.stringify(body)});
+    return await r.json();
+  }catch(e){ return null; }
+}
+
+async function gsSyncAll(){
+  if(!CFG.gsUrl) return false;
+  setSyncStatus('syncing','Sync กับ Google Sheets...');
+  const res=await gsCall({action:'getAll'});
+  if(res&&!res.error){
+    // Merge: Google Sheets เป็น source of truth
+    const gsPlots=res.plots||[];
+    const gsRecs=res.records||[];
+    // เพิ่ม record จาก local ที่ยังไม่อยู่ใน GS
+    const localOnlyRecs=state.records.filter(r=>!gsRecs.find(g=>g.id===r.id));
+    for(const r of localOnlyRecs) await gsCall({action:'saveRecord',...r});
+    const localOnlyPlots=state.plots.filter(p=>!gsPlots.find(g=>g.id===p.id));
+    for(const p of localOnlyPlots) await gsCall({action:'savePlot',...p});
+    // รับข้อมูลกลับ
+    const res2=await gsCall({action:'getAll'});
+    if(res2&&!res2.error){
+      state.plots=res2.plots||[];
+      // แปลง type ของ depth, N, P, K, pH, EC กลับเป็น number
+      state.records=(res2.records||[]).map(r=>({
+        ...r,
+        depth:parseInt(r.depth)||20,
+        N:parseFloat(r.N)||0, P:parseFloat(r.P)||0, K:parseFloat(r.K)||0,
+        pH:r.pH?parseFloat(r.pH):null, EC:r.EC?parseFloat(r.EC):null,
+        lat:r.lat?parseFloat(r.lat):null, lng:r.lng?parseFloat(r.lng):null,
+      }));
+      saveState();
+    }
+    setSyncStatus('ok',`Synced กับ Google Sheets แล้ว`);
+    return true;
+  }
+  setSyncStatus('err','Google Sheets ไม่ตอบสนอง');
+  return false;
+}
+
+async function syncNow(){
+  if(CFG.gsUrl){ await gsSyncAll(); }
+  else{ loadState(); setSyncStatus('ok','รีเฟรชแล้ว'); }
+  renderAll();
+  showToast('🔄 รีเฟรชข้อมูลแล้ว');
+}
+
+function renderAll(){
+  renderSidebar(); syncDropdowns();
+  renderHistory(); renderCharts(); renderCompare(); renderMap(); renderRecommendation();
+}
+
+// ══════════════════════════════════════════════════════════
+// SETUP
+// ══════════════════════════════════════════════════════════
+function switchSetupTab(t){
+  document.querySelectorAll('.setup-tab').forEach((b,i)=>b.classList.toggle('active',['local','gs'][i]===t));
+  document.getElementById('tab-local').style.display=t==='local'?'':'none';
+  document.getElementById('tab-gs').style.display=t==='gs'?'':'none';
+}
+
+async function doSetup(mode){
+  const proj=(document.getElementById(mode==='gs'?'gsProjectInput':'projectInput').value.trim())||'baka-soil-2569';
+  CFG.project=proj;
+  if(mode==='gs'){
+    const url=document.getElementById('gsUrlInput').value.trim();
+    if(!url){ showToast('⚠️ กรุณากรอก URL', true); return; }
+    CFG.gsUrl=url;
+    document.getElementById('gsSetupBtn').disabled=true;
+    document.getElementById('gsSetupBtn').textContent='กำลังเชื่อมต่อ...';
+    const ok=await gsSyncAll();
+    if(!ok){ document.getElementById('gsSetupBtn').disabled=false; document.getElementById('gsSetupBtn').textContent='เชื่อมต่อ Google Sheets →'; return; }
+  } else {
+    loadState();
+  }
+  saveCfg();
+  startApp();
+}
+
+function startApp(){
+  document.getElementById('setupScreen').classList.add('hidden');
+  document.getElementById('projectLabel').textContent=CFG.project+(CFG.gsUrl?' 📊':'');
+  renderSidebar(); syncDropdowns();
+  if(state.plots.length) selectPlot(state.plots.sort((a,b)=>a.name.localeCompare(b.name,'th'))[0].id);
+  _lastSync=new Date(); setSyncStatus('ok',CFG.gsUrl?'เชื่อมต่อ Google Sheets แล้ว':'พร้อมใช้งาน');
+  document.getElementById('f-date').value=new Date().toISOString().slice(0,10);
+  if(CFG.gsUrl) setInterval(()=>gsSyncAll().then(()=>renderAll()), 60000);
+}
+
+// ══════════════════════════════════════════════════════════
+// NAV
+// ══════════════════════════════════════════════════════════
+const PAGES=['entry','history','chart','compare','map','rec',''];
+function showPage(p){
+  document.querySelectorAll('.page').forEach(el=>el.classList.remove('active'));
+  document.getElementById('page-'+p).classList.add('active');
+  document.querySelectorAll('.nav-btn').forEach((b,i)=>b.classList.toggle('active',PAGES[i]===p));
+  if(p==='history') renderHistory();
+  if(p==='chart') renderCharts();
+  if(p==='compare') renderCompare();
+  if(p==='map') renderMap();
+  if(p==='rec') renderRecommendation();
+}
+
+// ══════════════════════════════════════════════════════════
+// SIDEBAR
+// ══════════════════════════════════════════════════════════
+function renderSidebar(){
+  const q=document.getElementById('plotSearch').value.toLowerCase();
+  const sorted=[...state.plots].sort((a,b)=>a.name.localeCompare(b.name,'th'));
+  const filtered=sorted.filter(p=>p.name.toLowerCase().includes(q));
+  document.getElementById('plotList').innerHTML=filtered.map(p=>{
+    const cnt=state.records.filter(r=>r.plotId===p.id).length;
+    const isA=activePlot===p.id;
+    return`<div class="plot-item${isA?' active':''}" onclick="selectPlot('${p.id}')">
+      <span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${p.name}</span>
+      <div class="plot-actions" onclick="event.stopPropagation()">
+        <button class="plot-action-btn" onclick="openRename('${p.id}')">✏️</button>
+        <button class="plot-action-btn" onclick="deletePlot('${p.id}')">🗑</button>
+        <span class="plot-count">${cnt}</span>
+      </div>
+    </div>`;
+  }).join('')||'<div style="padding:8px;font-size:11px;color:var(--text3);">ไม่พบแปลง</div>';
+  syncDropdowns();
+}
+
+function selectPlot(id){
+  activePlot=id;
+  const p=state.plots.find(x=>x.id===id);
+  document.getElementById('form-plot-label').textContent=p?.name||'';
+  document.getElementById('entry-sub').textContent=p?`กำลังบันทึก: ${p.name}`:'';
+  renderSidebar();
+}
+
+function syncDropdowns(){
+  const sorted=[...state.plots].sort((a,b)=>a.name.localeCompare(b.name,'th'));
+  ['hist-plot','chart-plot','rec-plot'].forEach(id=>{
+    const el=document.getElementById(id); if(!el) return;
+    const cur=el.value;
+    el.innerHTML=id==='hist-plot'?'<option value="all">ทุกแปลง</option>':'<option value="">เลือกแปลง</option>';
+    sorted.forEach(p=>{const o=document.createElement('option');o.value=p.id;o.textContent=p.name;el.appendChild(o);});
+    if(cur) el.value=cur;
+  });
+}
+
+// ══════════════════════════════════════════════════════════
+// PLOTS CRUD
+// ══════════════════════════════════════════════════════════
+function uid(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,6); }
+function openModal(id){ document.getElementById(id).classList.add('open'); }
+function closeModal(id){ document.getElementById(id).classList.remove('open'); }
+
+async function confirmAddPlot(){
+  const name=document.getElementById('newPlotName').value.trim();
+  if(!name) return;
+  if(state.plots.find(p=>p.name===name)){showToast('⚠️ ชื่อนี้มีอยู่แล้ว',true);return;}
+  const id=uid();
+  state.plots.push({id,name});
+  closeModal('addPlotModal');
+  document.getElementById('newPlotName').value='';
+  saveState();
+  if(CFG.gsUrl) gsCall({action:'savePlot',id,name});
+  renderSidebar(); selectPlot(id);
+  showToast('✅ เพิ่มแปลง "'+name+'"');
+}
+
+function openRename(id){
+  const p=state.plots.find(x=>x.id===id); if(!p) return;
+  _renameId=id;
+  document.getElementById('renameOldLabel').textContent='ชื่อเดิม: '+p.name;
+  document.getElementById('renamePlotName').value=p.name;
+  openModal('renamePlotModal');
+  setTimeout(()=>{const el=document.getElementById('renamePlotName');el.focus();el.select();},80);
+}
+
+async function confirmRename(){
+  const newName=document.getElementById('renamePlotName').value.trim(); if(!newName) return;
+  const p=state.plots.find(x=>x.id===_renameId); if(!p) return;
+  if(state.plots.find(x=>x.name===newName&&x.id!==_renameId)){showToast('⚠️ ชื่อนี้มีอยู่แล้ว',true);return;}
+  const old=p.name; p.name=newName;
+  closeModal('renamePlotModal');
+  if(activePlot===p.id){document.getElementById('form-plot-label').textContent=newName;document.getElementById('entry-sub').textContent=`กำลังบันทึก: ${newName}`;}
+  saveState();
+  if(CFG.gsUrl) gsCall({action:'renamePlot',id:p.id,name:newName});
+  renderSidebar();
+  showToast(`✏️ "${old}" → "${newName}"`);
+}
+
+async function deletePlot(id){
+  const p=state.plots.find(x=>x.id===id); if(!p) return;
+  const cnt=state.records.filter(r=>r.plotId===id).length;
+  if(!confirm(`ลบแปลง "${p.name}"${cnt?` และข้อมูล ${cnt} รายการ`:''}?`)) return;
+  state.plots=state.plots.filter(x=>x.id!==id);
+  state.records=state.records.filter(r=>r.plotId!==id);
+  if(activePlot===id){activePlot=null;document.getElementById('form-plot-label').textContent='กรุณาเลือกแปลง';document.getElementById('entry-sub').textContent='เลือกแปลงจากด้านซ้าย';}
+  saveState();
+  if(CFG.gsUrl) gsCall({action:'deletePlot',id});
+  renderSidebar();
+  showToast(`🗑 ลบ "${p.name}" แล้ว`);
+}
+
+// ══════════════════════════════════════════════════════════
+// DEPTH & GPS
+// ══════════════════════════════════════════════════════════
+function selectDepth(d){
+  currentDepth=d;
+  document.querySelectorAll('.depth-tab').forEach((b,i)=>{b.className='depth-tab';if(i===0&&d===20)b.className='depth-tab active-20';if(i===1&&d===50)b.className='depth-tab active-50';});
+  document.getElementById('npk-section-20').style.display=d===20?'':'none';
+  document.getElementById('npk-section-50').style.display=d===50?'':'none';
+}
+
+function getGPS(){
+  if(!navigator.geolocation){showToast('⚠️ บราวเซอร์ไม่รองรับ GPS',true);return;}
+  showToast('📡 กำลังรับสัญญาณ GPS...');
+  navigator.geolocation.getCurrentPosition(pos=>{
+    document.getElementById('f-lat').value=pos.coords.latitude.toFixed(6);
+    document.getElementById('f-lng').value=pos.coords.longitude.toFixed(6);
+    showToast(`📍 GPS: ${pos.coords.latitude.toFixed(4)}, ${pos.coords.longitude.toFixed(4)}`);
+  },err=>showToast('❌ รับ GPS ไม่ได้: '+err.message,true));
+}
+
+// ══════════════════════════════════════════════════════════
+// SAVE RECORD
+// ══════════════════════════════════════════════════════════
+function clearForm(){
+  ['f-date','f-collector','f-note','f-lat','f-lng',
+   'f-N20','f-P20','f-K20','f-pH20','f-EC20',
+   'f-N50','f-P50','f-K50','f-pH50','f-EC50'].forEach(id=>{document.getElementById(id).value='';});
+  document.getElementById('f-date').value=new Date().toISOString().slice(0,10);
+}
+
+async function saveRecord(){
+  if(!activePlot){showToast('⚠️ กรุณาเลือกแปลงก่อน',true);return;}
+  const date=document.getElementById('f-date').value;
+  if(!date){showToast('⚠️ กรุณาระบุวันที่',true);return;}
+  const d=currentDepth;
+  const N=parseFloat(document.getElementById('f-N'+d).value);
+  const P=parseFloat(document.getElementById('f-P'+d).value);
+  const K=parseFloat(document.getElementById('f-K'+d).value);
+  if(isNaN(N)||isNaN(P)||isNaN(K)){showToast('⚠️ กรุณากรอกค่า N P K ให้ครบ',true);return;}
+  const pH=parseFloat(document.getElementById('f-pH'+d).value)||null;
+  const EC=parseFloat(document.getElementById('f-EC'+d).value)||null;
+  const lat=parseFloat(document.getElementById('f-lat').value)||null;
+  const lng=parseFloat(document.getElementById('f-lng').value)||null;
+  const plot=state.plots.find(p=>p.id===activePlot);
+  const rec={
+    id:uid(), plotId:activePlot, plotName:plot?.name||'',
+    date, collector:document.getElementById('f-collector').value.trim(),
+    note:document.getElementById('f-note').value.trim(),
+    depth:d, N, P, K, pH, EC, lat, lng, ts:Date.now()
+  };
+  state.records.push(rec);
+  saveState();
+  if(CFG.gsUrl){
+    setSyncStatus('syncing','กำลัง Sync...');
+    await gsCall({action:'saveRecord',...rec});
+    setSyncStatus('ok','Sync แล้ว');
+  }
+  showToast('💾 บันทึกข้อมูลเรียบร้อย');
+  ['f-N'+d,'f-P'+d,'f-K'+d,'f-pH'+d,'f-EC'+d,'f-note'].forEach(id=>document.getElementById(id).value='');
+  renderSidebar();
+}
+
+// ══════════════════════════════════════════════════════════
+// HISTORY
+// ══════════════════════════════════════════════════════════
+function renderHistory(){
+  const plotF=document.getElementById('hist-plot')?.value;
+  const depthF=document.getElementById('hist-depth')?.value;
+  let recs=[...state.records];
+  if(plotF&&plotF!=='all') recs=recs.filter(r=>r.plotId===plotF);
+  if(depthF&&depthF!=='all') recs=recs.filter(r=>r.depth===parseInt(depthF));
+  recs.sort((a,b)=>{const pa=state.plots.find(p=>p.id===a.plotId)?.name||'',pb=state.plots.find(p=>p.id===b.plotId)?.name||'';return pa.localeCompare(pb,'th')||b.date.localeCompare(a.date);});
+  const wrap=document.getElementById('historyWrap');
+  if(!recs.length){wrap.innerHTML=`<div class="empty-state"><div class="empty-icon">🌱</div><div>ยังไม่มีข้อมูล</div></div>`;return;}
+  wrap.innerHTML=`<div class="history-header"><span style="font-size:13px;font-weight:700;">พบ ${recs.length} รายการ</span></div>
+  <div style="overflow-x:auto;"><table><thead><tr>
+    <th>แปลง</th><th>วันที่</th><th>ลึก</th>
+    <th>N</th><th>P</th><th>K</th><th>pH</th><th>EC</th>
+    <th>GPS</th><th>ผู้เก็บ</th><th></th>
+  </tr></thead><tbody>${recs.map(r=>{
+    const plot=state.plots.find(p=>p.id===r.plotId);
+    return`<tr>
+      <td><b>${plot?.name||'-'}</b></td>
+      <td style="font-family:'IBM Plex Mono',monospace;font-size:11px;">${r.date}</td>
+      <td>${r.depth===20?'<span class="badge-20">20cm</span>':'<span class="badge-50">50cm</span>'}</td>
+      <td><span class="npk-v vN">${r.N}</span></td>
+      <td><span class="npk-v vP">${r.P}</span></td>
+      <td><span class="npk-v vK">${r.K}</span></td>
+      <td><span class="npk-v vpH">${r.pH??'-'}</span></td>
+      <td><span class="npk-v vEC">${r.EC??'-'}</span></td>
+      <td style="font-size:10px;color:var(--text3);">${r.lat&&r.lng?`${parseFloat(r.lat).toFixed(3)},${parseFloat(r.lng).toFixed(3)}`:'-'}</td>
+      <td style="font-size:11px;">${r.collector||'-'}</td>
+      <td><button class="btn-del" onclick="deleteRecord('${r.id}')">🗑</button></td>
+    </tr>`;
+  }).join('')}</tbody></table></div>`;
+}
+
+async function deleteRecord(id){
+  if(!confirm('ลบรายการนี้?')) return;
+  state.records=state.records.filter(r=>r.id!==id);
+  saveState();
+  if(CFG.gsUrl) gsCall({action:'deleteRecord',id});
+  renderHistory(); renderSidebar();
+  showToast('🗑 ลบแล้ว');
+}
+
+function exportCSV(){
+  const plotF=document.getElementById('hist-plot')?.value;
+  const depthF=document.getElementById('hist-depth')?.value;
+  let recs=[...state.records];
+  if(plotF&&plotF!=='all') recs=recs.filter(r=>r.plotId===plotF);
+  if(depthF&&depthF!=='all') recs=recs.filter(r=>r.depth===parseInt(depthF));
+  recs.sort((a,b)=>{const pa=state.plots.find(p=>p.id===a.plotId)?.name||'',pb=state.plots.find(p=>p.id===b.plotId)?.name||'';return pa.localeCompare(pb,'th')||b.date.localeCompare(a.date);});
+  const csv='\uFEFF'+['แปลง,วันที่,ความลึก(cm),N(mg/kg),P(mg/kg),K(mg/kg),pH,EC(dS/m),Latitude,Longitude,ผู้เก็บ,หมายเหตุ',
+    ...recs.map(r=>[state.plots.find(p=>p.id===r.plotId)?.name||'',r.date,r.depth,r.N,r.P,r.K,r.pH||'',r.EC||'',r.lat||'',r.lng||'',r.collector||'',r.note||''].join(','))
+  ].join('\n');
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
+  a.download=`baka_soil_${CFG.project}_${new Date().toISOString().slice(0,10)}.csv`;
+  a.click(); showToast('⬇ Export CSV สำเร็จ');
+}
+
+function exportJSON(){
+  const payload=JSON.stringify({plots:state.plots,records:state.records,project:CFG.project,exportedAt:new Date().toISOString()},null,2);
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([payload],{type:'application/json'}));
+  a.download=`baka_soil_${CFG.project}_${new Date().toISOString().slice(0,10)}.json`;
+  a.click(); showToast('📦 Export JSON สำเร็จ');
+}
+
+function importJSON(){
+  const input=document.createElement('input');input.type='file';input.accept='.json';
+  input.onchange=e=>{
+    const file=e.target.files[0];if(!file) return;
+    const reader=new FileReader();
+    reader.onload=ev=>{
+      try{
+        const loaded=JSON.parse(ev.target.result);
+        if(!loaded.plots||!loaded.records) throw new Error('ไฟล์ไม่ถูกต้อง');
+        loaded.plots.forEach(p=>{if(!state.plots.find(x=>x.id===p.id)) state.plots.push(p);});
+        loaded.records.forEach(r=>{if(!state.records.find(x=>x.id===r.id)) state.records.push(r);});
+        saveState(); renderAll();
+        showToast(`✅ Import สำเร็จ: ${loaded.plots.length} แปลง`);
+      }catch(err){showToast('❌ ไฟล์ไม่ถูกต้อง',true);}
+    };reader.readAsText(file);
+  };input.click();
+}
+
+// ══════════════════════════════════════════════════════════
+// CHARTS
+// ══════════════════════════════════════════════════════════
+function renderCharts(){
+  const plotId=document.getElementById('chart-plot')?.value;
+  const depth=parseInt(document.getElementById('chart-depth')?.value||'20');
+  if(!plotId){
+    document.getElementById('lineChartWrap').innerHTML='<div class="empty-state"><div class="empty-icon">📊</div><div>เลือกแปลงเพื่อดูกราฟ</div></div>';
+    document.getElementById('phEcChartWrap').innerHTML='';
+    document.getElementById('chartSummary').innerHTML=''; return;
+  }
+  const recs=state.records.filter(r=>r.plotId===plotId&&r.depth===depth).sort((a,b)=>a.date.localeCompare(b.date));
+  if(!recs.length){
+    document.getElementById('lineChartWrap').innerHTML='<div class="empty-state"><div class="empty-icon">📭</div><div>ยังไม่มีข้อมูล</div></div>';
+    document.getElementById('phEcChartWrap').innerHTML='';
+    document.getElementById('chartSummary').innerHTML=''; return;
+  }
+  const avg=k=>{const vs=recs.map(r=>r[k]).filter(v=>v!=null&&!isNaN(v));return vs.length?(vs.reduce((s,v)=>s+v,0)/vs.length).toFixed(2):'-';};
+  document.getElementById('chartSummary').innerHTML=
+    ['N','P','K','pH','EC'].map((k,i)=>`<div class="sum-card ${['n','p','k','ph','ec'][i]}">
+      <div class="sum-label">${k}</div><div class="sum-val">${avg(k)}</div>
+      <div class="sum-sub">ค่าเฉลี่ย (${recs.length} ครั้ง)</div></div>`).join('');
+
+  // NPK Chart
+  drawLineChart('lineChartWrap', recs, ['N','P','K'], ['#2563EB','#D97706','#7C3AED'], 'mg/kg');
+  // pH & EC Chart
+  const phEcRecs=recs.filter(r=>r.pH!=null||r.EC!=null);
+  if(phEcRecs.length) drawLineChart('phEcChartWrap', phEcRecs, ['pH','EC'], ['#0891B2','#BE185D'], 'ค่า');
+  else document.getElementById('phEcChartWrap').innerHTML='<div style="padding:20px;color:var(--text3);font-size:13px;">ยังไม่มีข้อมูล pH/EC</div>';
+}
+
+function drawLineChart(containerId, recs, keys, colors, unit){
+  const W=560,H=200,PL=50,PR=20,PT=14,PB=32,cW=W-PL-PR,cH=H-PT-PB;
+  const allVals=recs.flatMap(r=>keys.map(k=>r[k]).filter(v=>v!=null&&!isNaN(parseFloat(v))));
+  if(!allVals.length) return;
+  const minV=Math.min(...allVals)*0.9, maxV=Math.max(...allVals)*1.08;
+  const xs=i=>PL+(recs.length>1?i/(recs.length-1)*cW:cW/2);
+  const ys=v=>PT+cH-(v-minV)/(maxV-minV)*cH;
+  const grid=[0,.25,.5,.75,1].map(f=>{const v=minV+(maxV-minV)*f,y=ys(v);return`<line x1="${PL}" y1="${y}" x2="${W-PR}" y2="${y}" stroke="#D4DEC6" stroke-dasharray="4 3"/><text x="${PL-5}" y="${y+4}" text-anchor="end" font-size="9" fill="#8FA077" font-family="IBM Plex Mono">${v.toFixed(1)}</text>`;}).join('');
+  const xLbl=recs.map((r,i)=>`<text x="${xs(i)}" y="${H-4}" text-anchor="middle" font-size="9" fill="#8FA077" font-family="IBM Plex Mono">${r.date.slice(5)}</text>`).join('');
+  const lines=keys.map((k,ki)=>{
+    const valid=recs.filter(r=>r[k]!=null&&!isNaN(parseFloat(r[k])));
+    if(!valid.length) return '';
+    const idxMap=recs.map((r,i)=>({r,i})).filter(x=>x.r[k]!=null&&!isNaN(parseFloat(x.r[k])));
+    const pts=idxMap.map(x=>`${xs(x.i)},${ys(parseFloat(x.r[k]))}`).join(' ');
+    const dots=idxMap.map(x=>`<circle cx="${xs(x.i)}" cy="${ys(parseFloat(x.r[k]))}" r="4" fill="white" stroke="${colors[ki]}" stroke-width="2.5"><title>${k}: ${x.r[k]} (${x.r.date})</title></circle>`).join('');
+    return`<polyline points="${pts}" fill="none" stroke="${colors[ki]}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>${dots}`;
+  }).join('');
+  const legend=keys.map((k,ki)=>`<text x="${PL+ki*60}" y="${H+14}" font-size="10" fill="${colors[ki]}" font-weight="700" font-family="IBM Plex Mono">● ${k}</text>`).join('');
+  document.getElementById(containerId).innerHTML=`<svg viewBox="0 0 ${W} ${H+18}" class="svg-chart" style="height:230px;">${grid}${xLbl}${lines}${legend}</svg>`;
+}
+
+// ══════════════════════════════════════════════════════════
+// COMPARE
+// ══════════════════════════════════════════════════════════
+function renderCompare(){
+  const depth=parseInt(document.getElementById('cmp-depth')?.value||'20');
+  const elem=document.getElementById('cmp-elem')?.value||'N';
+  const C={N:'#2563EB',P:'#D97706',K:'#7C3AED',pH:'#0891B2',EC:'#BE185D'};
+  document.getElementById('cmpBarTitle').textContent=`📊 เปรียบเทียบ ${elem} (${depth} cm)`;
+  const sorted=[...state.plots].sort((a,b)=>a.name.localeCompare(b.name,'th'));
+  const vals=sorted.map(p=>{const r=state.records.filter(x=>x.plotId===p.id&&x.depth===depth).sort((a,b)=>b.date.localeCompare(a.date))[0];return{name:p.name,val:r&&r[elem]!=null?parseFloat(r[elem]):null};}).filter(x=>x.val!==null);
+  if(!vals.length){document.getElementById('cmpBarChartWrap').innerHTML='<div class="empty-state"><div class="empty-icon">📭</div><div>ยังไม่มีข้อมูล</div></div>';}
+  else{
+    const mx=Math.max(...vals.map(x=>x.val));
+    const bH=22,gap=7,PL=100,PR=60,PT=8,W=560;
+    const totalH=PT+vals.length*(bH+gap);
+    document.getElementById('cmpBarChartWrap').innerHTML=`<svg viewBox="0 0 ${W} ${totalH}" class="svg-chart" style="height:${Math.max(160,totalH)}px;">${vals.map((x,i)=>{const y=PT+i*(bH+gap),bw=Math.max(4,(x.val/mx)*(W-PL-PR));return`<text x="${PL-7}" y="${y+bH/2+5}" text-anchor="end" font-size="11" fill="#5A6E42" font-family="Kanit">${x.name}</text><rect x="${PL}" y="${y}" width="${bw}" height="${bH}" rx="5" fill="${C[elem]}" opacity="0.85"/><text x="${PL+bw+5}" y="${y+bH/2+5}" font-size="11" fill="${C[elem]}" font-weight="700" font-family="IBM Plex Mono">${x.val}</text>`;}).join('')}</svg>`;
+  }
+  document.getElementById('compareGrid').innerHTML=sorted.map((p,pi)=>{
+    const r=state.records.filter(x=>x.plotId===p.id&&x.depth===depth).sort((a,b)=>b.date.localeCompare(a.date))[0];
+    if(!r) return`<div class="compare-card" style="animation-delay:${pi*0.04}s"><div style="font-weight:700;margin-bottom:8px;">🌱 ${p.name}</div><div style="font-size:12px;color:var(--text3);text-align:center;padding:14px;">ยังไม่มีข้อมูล</div></div>`;
+    const fields=[['N',r.N,'#2563EB','mg/kg'],['P',r.P,'#D97706','mg/kg'],['K',r.K,'#7C3AED','mg/kg'],['pH',r.pH,'#0891B2','pH'],['EC',r.EC,'#BE185D','dS/m']].filter(([k,v])=>v!=null);
+    const maxes=Object.fromEntries(['N','P','K','pH','EC'].map(k=>[k,Math.max(...state.records.filter(x=>x.depth===depth).map(x=>parseFloat(x[k])||0),1)]));
+    return`<div class="compare-card" style="animation-delay:${pi*0.04}s">
+      <div style="font-weight:700;margin-bottom:4px;font-size:13px;">🌱 ${p.name}</div>
+      <div style="font-size:10px;color:var(--text3);margin-bottom:10px;">ล่าสุด: ${r.date}</div>
+      <div class="npk-bars">${fields.map(([k,v,c,u])=>`
+        <div class="npk-bar-row">
+          <span class="npk-bar-label" style="color:${c};">${k}</span>
+          <div class="npk-bar-track"><div class="npk-bar-fill" style="width:${Math.min(100,(parseFloat(v)/maxes[k]*100)).toFixed(1)}%;background:${c};"></div></div>
+          <span class="npk-bar-val" style="color:${c};">${parseFloat(v).toFixed(1)}</span>
+        </div>`).join('')}</div></div>`;
+  }).join('');
+}
+
+// ══════════════════════════════════════════════════════════
+// MAP VIEW (Leaflet OSM — ไม่ต้อง API Key)
+// ══════════════════════════════════════════════════════════
+let _leafletLoaded=false;
+function renderMap(){
+  const elem=document.getElementById('map-elem')?.value||'N';
+  const depth=parseInt(document.getElementById('map-depth')?.value||'20');
+  if(!_leafletLoaded){
+    // โหลด Leaflet CSS+JS
+    if(!document.getElementById('leaflet-css')){
+      const lc=document.createElement('link');lc.id='leaflet-css';lc.rel='stylesheet';lc.href='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css';document.head.appendChild(lc);
+    }
+    const ls=document.createElement('script');ls.src='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js';
+    ls.onload=()=>{_leafletLoaded=true;initMap(elem,depth);};document.head.appendChild(ls);
+    return;
+  }
+  initMap(elem,depth);
+}
+
+function getMarkerColor(val, elem){
+  if(val===null) return '#6B7280';
+  const ranges={
+    N:{vlow:40,low:80,mid:150,high:250},
+    P:{vlow:5,low:10,mid:25,high:50},
+    K:{vlow:30,low:80,mid:150,high:250},
+    pH:{vlow:4.5,low:5.5,mid:6.5,high:7.5},
+    EC:{vlow:0.5,low:1,mid:2,high:3},
+  };
+  const r=ranges[elem]||ranges.N;
+  if(val<r.vlow) return '#DC2626';
+  if(val<r.low) return '#EA580C';
+  if(val<r.mid) return '#CA8A04';
+  if(val<r.high) return '#16A34A';
+  return '#2563EB';
+}
+
+function initMap(elem,depth){
+  const container=document.getElementById('mapContainer');
+  if(_map){_map.remove();_map=null;}
+  _map=window.L.map('mapContainer').setView([15.0,101.0],7);
+  window.L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap'}).addTo(_map);
+
+  const sorted=[...state.plots].sort((a,b)=>a.name.localeCompare(b.name,'th'));
+  let hasMarker=false;
+  const bounds=[];
+
+  sorted.forEach(p=>{
+    const recs=state.records.filter(r=>r.plotId===p.id&&r.depth===depth&&r.lat&&r.lng).sort((a,b)=>b.date.localeCompare(a.date));
+    if(!recs.length) return;
+    const r=recs[0];
+    const val=r[elem]!=null?parseFloat(r[elem]):null;
+    const color=getMarkerColor(val,elem);
+    const icon=window.L.divIcon({className:'',html:`<div style="width:28px;height:28px;border-radius:50%;background:${color};border:3px solid white;box-shadow:0 2px 8px rgba(0,0,0,0.3);display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:700;color:white;font-family:'IBM Plex Mono',monospace;">${val!=null?val.toFixed(0):'?'}</div>`,iconSize:[28,28],iconAnchor:[14,14]});
+    const marker=window.L.marker([r.lat,r.lng],{icon}).addTo(_map);
+    marker.bindPopup(`<div style="font-family:Kanit,sans-serif;min-width:160px;">
+      <b style="font-size:14px;">🌱 ${p.name}</b><br>
+      <span style="font-size:11px;color:#666;">ล่าสุด: ${r.date} | ${depth} cm</span><hr style="margin:6px 0;">
+      <span style="color:#2563EB;font-weight:700;">N: ${r.N} mg/kg</span><br>
+      <span style="color:#D97706;font-weight:700;">P: ${r.P} mg/kg</span><br>
+      <span style="color:#7C3AED;font-weight:700;">K: ${r.K} mg/kg</span><br>
+      ${r.pH!=null?`<span style="color:#0891B2;font-weight:700;">pH: ${r.pH}</span><br>`:''}
+      ${r.EC!=null?`<span style="color:#BE185D;font-weight:700;">EC: ${r.EC} dS/m</span>`:''}
+    </div>`);
+    bounds.push([r.lat,r.lng]);
+    hasMarker=true;
+  });
+
+  if(!hasMarker){
+    container.innerHTML='<div class="empty-state" style="padding-top:80px;"><div class="empty-icon">📍</div><div>ยังไม่มีข้อมูล GPS<br><small>กรอกพิกัด Lat/Lng ตอนบันทึกข้อมูล</small></div></div>';
+  } else if(bounds.length>1){
+    _map.fitBounds(bounds,{padding:[30,30]});
+  } else if(bounds.length===1){
+    _map.setView(bounds[0],14);
+  }
+}
+
+// ══════════════════════════════════════════════════════════
+// RECOMMENDATION ENGINE
+// ══════════════════════════════════════════════════════════
+// เกณฑ์มาตรฐานธาตุอาหาร (อ้างอิงกรมพัฒนาที่ดิน)
+const STANDARDS = {
+  sugarcane: {
+    N:{vlow:40,low:80,opt:150,high:250,name:'ไนโตรเจน',unit:'mg/kg'},
+    P:{vlow:5,low:10,opt:25,high:50,name:'ฟอสฟอรัส',unit:'mg/kg'},
+    K:{vlow:30,low:80,opt:150,high:300,name:'โพแทสเซียม',unit:'mg/kg'},
+    pH:{vlow:4.5,low:5.5,opt:6.5,high:7.5,name:'ความเป็นกรด-ด่าง',unit:'pH'},
+    EC:{vlow:0,low:0,opt:1,high:2,name:'การนำไฟฟ้า',unit:'dS/m'},
+    fertBase:{N:40,P:30,K:50}, // kg/ไร่ ที่ค่าปกติ
+    fertName:'อ้อย'
+  },
+  rice: {
+    N:{vlow:30,low:60,opt:120,high:200,name:'ไนโตรเจน',unit:'mg/kg'},
+    P:{vlow:3,low:8,opt:20,high:40,name:'ฟอสฟอรัส',unit:'mg/kg'},
+    K:{vlow:25,low:60,opt:120,high:200,name:'โพแทสเซียม',unit:'mg/kg'},
+    pH:{vlow:5.0,low:5.5,opt:6.5,high:7.0,name:'ความเป็นกรด-ด่าง',unit:'pH'},
+    EC:{vlow:0,low:0,opt:0.8,high:1.5,name:'การนำไฟฟ้า',unit:'dS/m'},
+    fertBase:{N:30,P:20,K:30},
+    fertName:'ข้าว'
+  },
+  corn: {
+    N:{vlow:50,low:100,opt:180,high:280,name:'ไนโตรเจน',unit:'mg/kg'},
+    P:{vlow:8,low:15,opt:30,high:60,name:'ฟอสฟอรัส',unit:'mg/kg'},
+    K:{vlow:40,low:100,opt:180,high:300,name:'โพแทสเซียม',unit:'mg/kg'},
+    pH:{vlow:5.5,low:6.0,opt:6.8,high:7.5,name:'ความเป็นกรด-ด่าง',unit:'pH'},
+    EC:{vlow:0,low:0,opt:1.2,high:2.5,name:'การนำไฟฟ้า',unit:'dS/m'},
+    fertBase:{N:50,P:35,K:50},
+    fertName:'ข้าวโพด'
+  }
+};
+
+function getStatus(val, std){
+  if(val===null||isNaN(val)) return null;
+  if(val<std.vlow) return{code:'vlow',label:'ต่ำมาก',cls:'vlow',icon:'🔴'};
+  if(val<std.low) return{code:'low',label:'ต่ำ',cls:'low',icon:'🟡'};
+  if(val<=std.opt) return{code:'good',label:'เหมาะสม',cls:'good',icon:'🟢'};
+  if(val<=std.high) return{code:'high',label:'สูง',cls:'high',icon:'🔵'};
+  return{code:'high',label:'สูงมาก',cls:'high',icon:'🔵'};
+}
+
+function getFertAdvice(key, status, val, std, crop){
+  if(!status) return'ไม่มีข้อมูล';
+  const base=STANDARDS[crop].fertBase;
+  const fName={N:'ปุ๋ยไนโตรเจน (ยูเรีย 46-0-0)',P:'ปุ๋ยฟอสเฟต (TSP 0-46-0)',K:'ปุ๋ยโพแทส (MOP 0-0-60)'};
+  if(key==='pH'){
+    if(status.code==='vlow') return'ใส่ปูนขาว (โดโลไมท์) 200-300 กก./ไร่';
+    if(status.code==='low') return'ใส่ปูนขาว 100-150 กก./ไร่';
+    if(status.code==='high') return'ใส่กำมะถัน (Sulfur) เพื่อลด pH';
+    return'pH อยู่ในเกณฑ์ดี ไม่ต้องปรับ';
+  }
+  if(key==='EC'){
+    if(status.code==='high') return'ดินมีเกลือสูง ควรระบายน้ำชะล้างก่อนปลูก';
+    return'EC อยู่ในเกณฑ์ปกติ';
+  }
+  if(!fName[key]) return'-';
+  if(status.code==='vlow') return`ใส่${fName[key]} ${Math.round(base[key]*1.8)} กก./ไร่`;
+  if(status.code==='low') return`ใส่${fName[key]} ${Math.round(base[key]*1.2)} กก./ไร่`;
+  if(status.code==='good') return`ใส่${fName[key]} ${base[key]} กก./ไร่ ตามปกติ`;
+  return`ลดการใส่${fName[key]} หรืองดชั่วคราว`;
+}
+
+function renderRecommendation(){
+  const plotId=document.getElementById('rec-plot')?.value;
+  const depth=parseInt(document.getElementById('rec-depth')?.value||'20');
+  const crop=document.getElementById('rec-crop')?.value||'sugarcane';
+  const std=STANDARDS[crop];
+  const container=document.getElementById('recContent');
+
+  if(!plotId){
+    container.innerHTML='<div class="empty-state"><div class="empty-icon">💊</div><div>เลือกแปลงเพื่อดูคำแนะนำ</div></div>';
+    return;
+  }
+  const recs=state.records.filter(r=>r.plotId===plotId&&r.depth===depth).sort((a,b)=>b.date.localeCompare(a.date));
+  if(!recs.length){
+    container.innerHTML='<div class="empty-state"><div class="empty-icon">📭</div><div>ยังไม่มีข้อมูลสำหรับแปลงนี้</div></div>';
+    return;
+  }
+  const r=recs[0];
+  const plot=state.plots.find(p=>p.id===plotId);
+  const keys=['N','P','K','pH','EC'];
+
+  const recItems=keys.map(k=>{
+    const val=r[k]!=null?parseFloat(r[k]):null;
+    const s=getStatus(val,std[k]);
+    if(!s) return`<div class="rec-item"><div class="rec-elem" style="color:var(--text3);">${std[k]?.name||k}</div><div style="font-size:12px;color:var(--text3);">ไม่มีข้อมูล</div></div>`;
+    return`<div class="rec-item ${s.cls}">
+      <div class="rec-elem">${s.icon} ${std[k].name} (${k})</div>
+      <div class="rec-val">${val.toFixed(1)} <span style="font-size:12px;font-weight:400;">${std[k].unit}</span></div>
+      <div class="rec-status ${s.cls}">${s.label}</div>
+      <div class="rec-advice">${getFertAdvice(k,s,val,std,crop)}</div>
+    </div>`;
+  }).join('');
+
+  // สรุปปุ๋ยแนะนำ
+  const totalFert={};
+  ['N','P','K'].forEach(k=>{
+    const val=r[k]!=null?parseFloat(r[k]):null;
+    const s=getStatus(val,std[k]);
+    if(s){
+      const base=std.fertBase[k];
+      if(s.code==='vlow') totalFert[k]=Math.round(base*1.8);
+      else if(s.code==='low') totalFert[k]=Math.round(base*1.2);
+      else if(s.code==='good') totalFert[k]=base;
+      else totalFert[k]=Math.round(base*0.5);
+    }
+  });
+
+  const fertNames={
+    N:{name:'ยูเรีย 46-0-0',factor:100/46},
+    P:{name:'TSP 0-46-0',factor:100/46},
+    K:{name:'MOP 0-0-60',factor:100/60}
+  };
+
+  container.innerHTML=`
+    <div class="rec-card">
+      <div class="rec-plot-title">🌱 ${plot?.name} <span style="font-size:12px;font-weight:400;color:var(--text3);">ลึก ${depth} cm | พืช: ${std.fertName} | ข้อมูล: ${r.date}</span></div>
+      <div class="rec-grid">${recItems}</div>
+    </div>
+    <div class="rec-card">
+      <div class="rec-fert">
+        <div class="rec-fert-title">🧪 สรุปคำแนะนำการใส่ปุ๋ย (ต่อไร่)</div>
+        ${Object.entries(totalFert).map(([k,amt])=>{
+          const fn=fertNames[k];
+          const fertAmt=Math.round(amt*fn.factor);
+          return`<div class="fert-row">
+            <span class="fert-name">${fn.name}</span>
+            <div>
+              <span style="font-size:11px;color:var(--text3);">(ธาตุ ${k}: ${amt} กก.) → </span>
+              <span class="fert-amt">${fertAmt} กก./ไร่</span>
+            </div>
+          </div>`;
+        }).join('')}
+        ${r.pH!=null&&parseFloat(r.pH)<5.5?'<div class="fert-row"><span class="fert-name">ปูนขาว (โดโลไมท์)</span><span class="fert-amt">150-200 กก./ไร่</span></div>':''}
+        <div style="margin-top:10px;font-size:11px;color:var(--text3);">⚠️ คำแนะนำนี้อ้างอิงเกณฑ์มาตรฐานทั่วไป ควรปรึกษานักวิชาการเกษตรก่อนดำเนินการจริง</div>
+      </div>
+    </div>`;
+}
+
+// ══════════════════════════════════════════════════════════
+// SETTINGS
+// ══════════════════════════════════════════════════════════
+function openSettings(){
+  document.getElementById('settingsProject').value=CFG.project;
+  document.getElementById('settingsGsUrl').value=CFG.gsUrl||'';
+  openModal('settingsModal');
+}
+async function saveSettings(){
+  const proj=document.getElementById('settingsProject').value.trim()||'baka-soil-2569';
+  const gsUrl=document.getElementById('settingsGsUrl').value.trim();
+  const oldProj=CFG.project;
+  CFG={project:proj,gsUrl};
+  saveCfg();
+  document.getElementById('projectLabel').textContent=proj+(gsUrl?' 📊':'');
+  closeModal('settingsModal');
+  if(proj!==oldProj){state={plots:[],records:[]};loadState();renderAll();activePlot=null;document.getElementById('form-plot-label').textContent='กรุณาเลือกแปลง';}
+  if(gsUrl){await gsSyncAll();renderAll();}
+  showToast('✅ บันทึกการตั้งค่าแล้ว');
+}
+
+// ══════════════════════════════════════════════════════════
+// SYNC STATUS & TOAST
+// ══════════════════════════════════════════════════════════
+function setSyncStatus(type,msg){
+  document.getElementById('syncDot').className='sync-dot '+type;
+  document.getElementById('syncStatus').textContent=msg;
+  if(_lastSync) document.getElementById('syncTime').textContent='อัปเดต '+_lastSync.toLocaleTimeString('th-TH');
+}
+function showToast(msg,isErr,isWarn){
+  const t=document.getElementById('toast');
+  t.textContent=msg;
+  t.className='toast'+(isErr?' err':isWarn?' warn':'');
+  t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),3000);
+}
+
+// ══════════════════════════════════════════════════════════
+// INIT
+// ══════════════════════════════════════════════════════════
+loadCfg();
+document.getElementById('f-date').value=new Date().toISOString().slice(0,10);
+if(CFG.project){
+  document.getElementById('setupScreen').classList.add('hidden');
+  document.getElementById('projectLabel').textContent=CFG.project+(CFG.gsUrl?' 📊':'');
+  loadState();
+  renderSidebar(); syncDropdowns();
+  if(state.plots.length) selectPlot(state.plots.sort((a,b)=>a.name.localeCompare(b.name,'th'))[0].id);
+  _lastSync=new Date();
+  setSyncStatus('ok',`โหลด ${state.records.length} รายการ`);
+  if(CFG.gsUrl){gsSyncAll().then(()=>renderAll());setInterval(()=>gsSyncAll().then(()=>renderAll()),60000);}
+}
+</script>
+</body>
+</html>
