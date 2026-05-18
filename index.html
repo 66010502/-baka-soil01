@@ -552,7 +552,10 @@ function out(data){return ContentService.createTextOutput(JSON.stringify(data)).
 // ══════════════════════════════════════════════════════════
 // STATE & CONFIG
 // ══════════════════════════════════════════════════════════
-let CFG = { project:'baka-soil-2569', gsUrl:'' };
+let CFG = {
+  project: 'baka-soil-2569',
+  gsUrl: 'https://script.google.com/macros/s/AKfycbzqPOz9oR-aIcq6WKUpBzAT_dDJuwtd-ztHjz2AsRGdJ4CNQdIyBeKeT_05bKTGbLQ_ow/exec'
+};
 let state = { plots:[], records:[] };
 let activePlot = null;
 let currentDepth = 20;
@@ -1284,17 +1287,20 @@ function showToast(msg,isErr,isWarn){
 // INIT
 // ══════════════════════════════════════════════════════════
 loadCfg();
+// ถ้า localStorage ไม่มีค่า ให้ใช้ค่า default ที่ฝังไว้
+if(!CFG.gsUrl) CFG.gsUrl = 'https://script.google.com/macros/s/AKfycbzqPOz9oR-aIcq6WKUpBzAT_dDJuwtd-ztHjz2AsRGdJ4CNQdIyBeKeT_05bKTGbLQ_ow/exec';
+if(!CFG.project) CFG.project = 'baka-soil-2569';
 document.getElementById('f-date').value=new Date().toISOString().slice(0,10);
-if(CFG.project){
-  document.getElementById('setupScreen').classList.add('hidden');
-  document.getElementById('projectLabel').textContent=CFG.project+(CFG.gsUrl?' 📊':'');
-  loadState();
-  renderSidebar(); syncDropdowns();
-  if(state.plots.length) selectPlot(state.plots.sort((a,b)=>a.name.localeCompare(b.name,'th'))[0].id);
-  _lastSync=new Date();
-  setSyncStatus('ok',`โหลด ${state.records.length} รายการ`);
-  if(CFG.gsUrl){gsSyncAll().then(()=>renderAll());setInterval(()=>gsSyncAll().then(()=>renderAll()),60000);}
-}
+// ข้ามหน้า Setup — เริ่มใช้งานได้เลย
+document.getElementById('setupScreen').classList.add('hidden');
+document.getElementById('projectLabel').textContent=CFG.project+' 📊';
+loadState();
+renderSidebar(); syncDropdowns();
+if(state.plots.length) selectPlot(state.plots.sort((a,b)=>a.name.localeCompare(b.name,'th'))[0].id);
+_lastSync=new Date();
+setSyncStatus('syncing','กำลัง Sync กับ Google Sheets...');
+gsSyncAll().then(()=>renderAll());
+setInterval(()=>gsSyncAll().then(()=>renderAll()),60000);
 </script>
 </body>
 </html>
